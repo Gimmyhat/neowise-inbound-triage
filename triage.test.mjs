@@ -28,6 +28,7 @@ async function post(body) {
 for (const [name, body] of [
   ["нет тела", ""],
   ["битый JSON", '{"text":'],
+  ["повреждённый UTF-8", Buffer.from('{"text":"\xc3("}', "latin1")],
   ["JSON null", "null"],
   ["нет поля text", "{}"],
   ["text содержит число", '{"text":42}'],
@@ -67,7 +68,7 @@ for (const marker of ["[timeout]", "[error]", "[bad-json]", "[bad-topic]", "[emp
 
     if (marker === "[timeout]") {
       context.diagnostic(`HTTP-ответ за ${elapsed} мс`);
-      assert.ok(elapsed < 850, "HTTP-ответ должен прийти до завершения задержки модели в 1200 мс");
+      assert.ok(elapsed < 550, "HTTP-ответ превысил 300 мс и запас 250 мс на передачу и планирование");
     }
   });
 }

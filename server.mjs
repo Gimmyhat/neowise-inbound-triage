@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { classify } from "./mock-ai.mjs";
 
 const html = await readFile(new URL("./index.html", import.meta.url));
+const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 const topics = new Set(["delivery", "pricing", "other"]);
 const manualReview = { status: "manual_review", topic: null, draft: null };
 
@@ -18,7 +19,7 @@ async function handleTriage(request, response) {
 
   let text;
   try {
-    text = JSON.parse(Buffer.concat(chunks).toString("utf8"))?.text;
+    text = JSON.parse(utf8.decode(Buffer.concat(chunks)))?.text;
   } catch {
     return json(response, 400, { status: "invalid_input" });
   }
