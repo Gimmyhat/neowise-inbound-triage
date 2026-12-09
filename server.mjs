@@ -7,6 +7,7 @@ const html = await readFile(new URL("./index.html", import.meta.url));
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 const topics = new Set(["delivery", "pricing", "other"]);
 const manualReview = { status: "manual_review", topic: null, draft: null };
+const maxBodyBytes = 64 * 1024;
 
 function json(response, status, body) {
   response.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
@@ -15,7 +16,14 @@ function json(response, status, body) {
 
 async function handleTriage(request, response) {
   const chunks = [];
-  for await (const chunk of request) chunks.push(chunk);
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size <= maxBodyBytes) chunks.push(chunk);
+  }
+  if (size > maxBodyBytes) {
+    return json(response, 413, { status: "payload_too_large" });
+  }
 
   let text;
   try {
